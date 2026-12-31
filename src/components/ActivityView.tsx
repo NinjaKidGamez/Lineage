@@ -118,7 +118,7 @@ export function ActivityView({
           </h2>
           {activity.length === 0 ? (
             <p className="text-sm" style={{ color: 'var(--ink-subtle)' }}>
-              Changes you and your partner make will appear here.
+              Changes made by you and anyone collaborating on this tree will appear here.
             </p>
           ) : (
             <div

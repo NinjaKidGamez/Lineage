@@ -118,7 +118,7 @@ export function SyncShareModal({
             value={profile.name}
             maxLength={60}
             onChange={(e) => onUpdateProfile({ ...profile, name: e.target.value })}
-            placeholder="e.g. Karson or Grace"
+            placeholder="e.g. Alex or Maya"
             className="w-full rounded-xl border px-3 py-2 text-sm mb-3"
             style={{
               backgroundColor: 'var(--canvas-bg)',
@@ -165,7 +165,7 @@ export function SyncShareModal({
           {!user ? (
             <div className="flex flex-col gap-3">
               <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
-                Your edits automatically save on this device. Sign in with Google to sync live between Desktop, MacBook, iPad, iPhone, and Android — and share one tree with a private code.
+                Your edits automatically save on this device. Sign in with any Google account to sync live across devices or share a tree with anyone using a code.
               </p>
               <button
                 type="button"
@@ -180,7 +180,7 @@ export function SyncShareModal({
           ) : !cloudMeta ? (
             <div className="flex flex-col gap-3">
               <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
-                Signed in as <strong style={{ color: 'var(--ink)' }}>{user.email}</strong>. Create a shared cloud tree from your current canvas or join your partner’s tree with their code.
+                Signed in as <strong style={{ color: 'var(--ink)' }}>{user.email}</strong>. Start a cloud tree from your current canvas or join any shared tree with a code.
               </p>
               <button
                 type="button"
@@ -235,7 +235,7 @@ export function SyncShareModal({
               >
                 <div>
                   <span className="block text-[11px]" style={{ color: 'var(--ink-subtle)' }}>
-                    Partner share code
+                    Share code
                   </span>
                   <span className="font-mono-tab text-lg font-semibold tracking-wider">
                     {cloudMeta.shareCode}

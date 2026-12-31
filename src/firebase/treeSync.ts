@@ -339,13 +339,13 @@ export async function fetchCloudTreeMeta(treeId: string): Promise<CloudTreeMeta 
 export async function fetchTreeMembers(treeId: string): Promise<TreeMemberInfo[]> {
   try {
     const snap = await getDocs(
-      query(collection(db, 'trees', treeId, 'members'), limit(20))
+      query(collection(db, 'trees', treeId, 'members'), limit(50))
     );
     return snap.docs.map((d) => {
       const data = d.data();
       return {
         uid: String(data.uid || d.id),
-        displayName: String(data.displayName || 'Partner'),
+        displayName: String(data.displayName || 'Collaborator'),
         color: String(data.color || '#7C5C38'),
         role: data.role === 'owner' ? 'owner' : 'editor',
       };
@@ -532,7 +532,7 @@ export function subscribeToCloudTree(
 
   unsubs.push(
     onSnapshot(
-      query(collection(db, 'trees', treeId, 'members'), limit(20)),
+      query(collection(db, 'trees', treeId, 'members'), limit(50)),
       (snap) => {
         callbacks.onMembers(
           snap.docs.map((d) => {

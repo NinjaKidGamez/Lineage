@@ -965,7 +965,7 @@ export default function App() {
     try {
       const meta = await createCloudTreeFromSnapshot(user.uid, profile, snapshot);
       setCloudMeta(meta);
-      showToast('Cloud tree created — share the code with your partner!');
+      showToast('Cloud tree created — share the code with anyone you like!');
     } catch (err) {
       setSyncError(err instanceof Error ? err.message : 'Could not create cloud tree.');
     } finally {
