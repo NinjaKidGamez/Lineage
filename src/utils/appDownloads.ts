@@ -316,6 +316,7 @@ on:
   push:
     branches:
       - main
+      - master
   workflow_dispatch:
 
 permissions:
@@ -339,25 +340,39 @@ jobs:
         with:
           node-version: 22
 
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
       - name: Install dependencies
         run: |
           if [ -f package-lock.json ]; then
-            npm ci
+            npm ci --legacy-peer-deps --no-audit --no-fund
           else
-            npm install --no-audit --no-fund
+            npm install --legacy-peer-deps --no-audit --no-fund
           fi
 
       - name: Build static site for GitHub Pages
         env:
+          PAGES_BASE_PATH: \${{ steps.pages.outputs.base_path }}
           REPO_NAME: \${{ github.event.repository.name }}
         run: |
-          case "$REPO_NAME" in
-            *.github.io) BASE_PATH="/" ;;
-            *) BASE_PATH="/$REPO_NAME/" ;;
+          if [ -n "$PAGES_BASE_PATH" ]; then
+            BASE_PATH="$PAGES_BASE_PATH"
+          else
+            case "$REPO_NAME" in
+              *.github.io) BASE_PATH="/" ;;
+              *) BASE_PATH="/$REPO_NAME/" ;;
+            esac
+          fi
+          case "$BASE_PATH" in
+            */) ;;
+            *) BASE_PATH="$BASE_PATH/" ;;
           esac
           echo "Using VITE_BASE_PATH=$BASE_PATH"
           VITE_BASE_PATH="$BASE_PATH" npm run build
           cp dist/index.html dist/404.html
+          touch dist/.nojekyll
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
@@ -383,6 +398,10 @@ set -euo pipefail
 
 # Optional one-command GitHub Pages deploy script for Lineage
 # Usage: bash scripts/deploy-gh-pages.sh [repo-name]
+
+if [ ! -d node_modules ]; then
+  npm install --legacy-peer-deps --no-audit --no-fund
+fi
 
 REPO_NAME="\${1:-}"
 if [ -z "$REPO_NAME" ] && git remote get-url origin >/dev/null 2>&1; then

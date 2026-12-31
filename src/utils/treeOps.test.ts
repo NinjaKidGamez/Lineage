@@ -218,6 +218,9 @@ test('appDownloads generates safe standalone HTML, OS launchers, manifest, and G
   assert.equal(manifest.icons[2].purpose, 'maskable');
 
   const yml = buildGitHubPagesWorkflowYaml();
+  assert.ok(yml.includes('actions/configure-pages@v5'));
+  assert.ok(yml.includes('--legacy-peer-deps'));
+  assert.ok(yml.includes('.nojekyll'));
   assert.ok(yml.includes('actions/deploy-pages@v4'));
   assert.ok(yml.includes('VITE_BASE_PATH'));
   assert.ok(buildGitHubPagesScriptSh().includes('gh-pages -d dist'));

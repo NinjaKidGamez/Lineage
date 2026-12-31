@@ -4,6 +4,10 @@ set -euo pipefail
 # Optional one-command GitHub Pages deploy script for Lineage
 # Usage: bash scripts/deploy-gh-pages.sh [repo-name]
 
+if [ ! -d node_modules ]; then
+  npm install --legacy-peer-deps --no-audit --no-fund
+fi
+
 REPO_NAME="${1:-}"
 if [ -z "$REPO_NAME" ] && git remote get-url origin >/dev/null 2>&1; then
   REMOTE_URL="$(git remote get-url origin)"
