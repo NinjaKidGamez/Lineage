@@ -13,6 +13,15 @@ import {
 import { buildCustomCursorSet } from './cursor';
 import { buildCustomThemeVars, CUSTOM_THEME_CSS_KEYS } from './themeColors';
 import {
+  buildGitHubPagesScriptSh,
+  buildGitHubPagesWorkflowYaml,
+  buildLinuxDesktopEntry,
+  buildMacCommandLauncher,
+  buildStandaloneHtmlApp,
+  buildWebAppManifestJson,
+  buildWindowsUrlShortcut,
+} from './appDownloads';
+import {
   buildBibleGatewayUrl,
   isValidEntityId,
   isValidShareCode,
@@ -187,4 +196,29 @@ test('buildCustomThemeVars emits all CSS vars with automatic accent contrast and
   });
   assert.equal(lightVars['--accent-ink'], '#FFFFFF'); // white text on deep purple accent
   assert.ok(lightVars['--canvas-grid'].includes('0.11'));
+});
+
+test('appDownloads generates safe standalone HTML, OS launchers, manifest, and GitHub Pages scripts', () => {
+  const seed = createBiblicalSeedSnapshot();
+  const xssTitle = 'Test <script>alert(1)</script> & Tree';
+  const html = buildStandaloneHtmlApp({ ...seed, title: xssTitle }, 'https://example.com/lineage/');
+  assert.ok(html.startsWith('<!doctype html>'));
+  assert.ok(!html.includes('<script>alert(1)</script>'));
+  assert.ok(html.includes('\\u003cscript\\u003ealert(1)\\u003c/script\\u003e'));
+  assert.ok(html.includes('Open Live'));
+
+  assert.ok(buildWindowsUrlShortcut('https://example.com/lineage').includes('[InternetShortcut]'));
+  assert.ok(buildMacCommandLauncher('https://example.com/lineage').includes('--app='));
+  assert.ok(buildLinuxDesktopEntry('https://example.com/lineage').includes('[Desktop Entry]'));
+
+  const manifest = JSON.parse(buildWebAppManifestJson('https://example.com/lineage'));
+  assert.equal(manifest.short_name, 'Lineage');
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.icons.length, 3);
+  assert.equal(manifest.icons[2].purpose, 'maskable');
+
+  const yml = buildGitHubPagesWorkflowYaml();
+  assert.ok(yml.includes('actions/deploy-pages@v4'));
+  assert.ok(yml.includes('VITE_BASE_PATH'));
+  assert.ok(buildGitHubPagesScriptSh().includes('gh-pages -d dist'));
 });

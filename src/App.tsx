@@ -78,6 +78,8 @@ import { DirectoryView } from './components/DirectoryView';
 import { TimelineView } from './components/TimelineView';
 import { ActivityView } from './components/ActivityView';
 import { AddPersonModal } from './components/AddPersonModal';
+import { DownloadAppMenu } from './components/DownloadAppMenu';
+import { useOnlineStatus } from './hooks/useOnlineStatus';
 
 const STORAGE_KEY_TREE = 'lineage_bible_tree_v2';
 const STORAGE_KEY_PROFILE = 'lineage_partner_profile_v1';
@@ -180,6 +182,7 @@ export default function App() {
   const [toast, setToast] = useState<{ message: string; undoable?: boolean } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const isOnline = useOnlineStatus();
 
   // Firebase Auth & Cloud Sync state
   const [authReady, setAuthReady] = useState(false);
@@ -1121,15 +1124,23 @@ export default function App() {
           borderColor: 'var(--line-subtle)',
         }}
       >
-        {/* Zone 1: Brand Wordmark */}
-        <button
-          type="button"
-          onClick={() => setActiveView('canvas')}
-          className="font-display text-2xl font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
-          style={{ color: 'var(--ink)' }}
-        >
-          Lineage
-        </button>
+        {/* Zone 1: Brand Wordmark + minimalistic download icon */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setActiveView('canvas')}
+            className="font-display text-2xl font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
+            style={{ color: 'var(--ink)' }}
+          >
+            Lineage
+          </button>
+          <DownloadAppMenu
+            snapshot={snapshot}
+            onExportJson={handleExportJson}
+            onExportSvg={handleExportSvg}
+            onNotify={(msg) => showToast(msg)}
+          />
+        </div>
 
         {/* Zone 2: Primary navigation links (desktop/tablet) */}
         <nav aria-label="Workspace views" className="hidden md:flex items-center gap-7">
@@ -1566,6 +1577,24 @@ export default function App() {
               Undo
             </button>
           )}
+        </div>
+      )}
+      {!isOnline && (
+        <div
+          role="status"
+          className="fixed bottom-16 md:bottom-4 left-4 z-50 px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-2"
+          style={{
+            backgroundColor: 'var(--surface)',
+            borderColor: 'var(--accent)',
+            color: 'var(--ink)',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+          }}
+        >
+          <span
+            className="w-2 h-2 rounded-full"
+            style={{ backgroundColor: 'var(--accent)' }}
+          />
+          Offline mode — changes saved locally
         </div>
       )}
     </div>
