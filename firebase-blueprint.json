@@ -1,0 +1,479 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile and workspace pointer.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "partnerColor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16,
+          "pattern": "^#[0-9a-fA-F]{3,8}$"
+        },
+        "activeTreeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "partnerColor", "activeTreeId", "createdAt", "updatedAt"]
+    },
+    "ShareCode": {
+      "title": "ShareCode",
+      "description": "Lookup document mapping a private share code to a tree ID.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9]{6,12}$"
+        },
+        "treeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code", "treeId", "ownerId", "createdAt"]
+    },
+    "FamilyTree": {
+      "title": "FamilyTree",
+      "description": "Shared family tree workspace metadata.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shareCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9]{6,12}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "subtitle", "ownerId", "shareCode", "createdAt", "updatedAt"]
+    },
+    "TreeMember": {
+      "title": "TreeMember",
+      "description": "Authorized collaborator belonging to a family tree.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{3,8}$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "editor"]
+        },
+        "inviteCode": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "color", "role", "joinedAt"]
+    },
+    "TreeConfig": {
+      "title": "TreeConfig",
+      "description": "Customizable canvas theme, line styles, and connection type definitions.",
+      "type": "object",
+      "properties": {
+        "theme": {
+          "type": "string",
+          "enum": ["alabaster", "moonlit", "sage", "rose", "custom"]
+        },
+        "fontPairing": {
+          "type": "string",
+          "enum": ["editorial", "sans", "classic"]
+        },
+        "gridStyle": {
+          "type": "string",
+          "enum": ["dots", "lines", "plain"]
+        },
+        "lineStyle": {
+          "type": "string",
+          "enum": ["flowy", "orthogonal", "straight"]
+        },
+        "lineWidth": {
+          "type": "number"
+        },
+        "nodeRadius": {
+          "type": "number"
+        },
+        "nodeDensity": {
+          "type": "string",
+          "enum": ["minimal", "titled", "scripture"]
+        },
+        "connectionTypes": {
+          "type": "array",
+          "description": "Bounded list (max 20) of customizable connection types."
+        },
+        "cursorColor": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Optional hex color for custom canvas cursor."
+        },
+        "customTheme": {
+          "type": "object",
+          "description": "Optional custom main theme hex colors (bg, surface, accent, ink)."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["theme", "fontPairing", "gridStyle", "lineStyle", "lineWidth", "nodeRadius", "nodeDensity", "connectionTypes", "updatedBy", "updatedAt"]
+    },
+    "PersonNode": {
+      "title": "PersonNode",
+      "description": "A biblical person node on the family tree canvas.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "altName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "era": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "testament": {
+          "type": "string",
+          "enum": ["old", "new", "both"]
+        },
+        "lifespan": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "scriptureRefs": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "accentColor": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "collapsed": {
+          "type": "boolean"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdByColor": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "updatedByColor": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "altName", "title", "era", "testament", "lifespan", "scriptureRefs", "notes", "accentColor", "x", "y", "verified", "collapsed", "createdBy", "createdByColor", "updatedBy", "updatedByColor", "createdAt", "updatedAt"]
+    },
+    "UnionNode": {
+      "title": "UnionNode",
+      "description": "A marriage or couple junction between two person nodes.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "partnerAId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "partnerBId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "connectionTypeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "scriptureRef": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "partnerAId", "partnerBId", "connectionTypeId", "scriptureRef", "notes", "createdBy", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "TreeEdge": {
+      "title": "TreeEdge",
+      "description": "A connection line linking two people or a union junction to a child.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sourceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sourceKind": {
+          "type": "string",
+          "enum": ["person", "union", "god"]
+        },
+        "sourcePort": {
+          "type": "string",
+          "enum": ["left", "top", "right", "bottom"]
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetPort": {
+          "type": "string",
+          "enum": ["left", "top", "right", "bottom"]
+        },
+        "connectionTypeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "scriptureRef": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "sourceId", "sourceKind", "sourcePort", "targetId", "targetPort", "connectionTypeId", "label", "scriptureRef", "createdBy", "createdAt"]
+    },
+    "ActivityEntry": {
+      "title": "ActivityEntry",
+      "description": "Shared progress log entry showing who added or updated a person.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "actorColor": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "nodeId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "actorUid", "actorName", "actorColor", "summary", "nodeId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user settings and pointer to their active shared tree."
+    },
+    "/shareCodes/{code}": {
+      "schema": { "$ref": "#/entities/ShareCode" },
+      "description": "Lookup map from uppercase share code to tree ID; get-only for signed-in users."
+    },
+    "/trees/{treeId}": {
+      "schema": { "$ref": "#/entities/FamilyTree" },
+      "description": "Shared family tree workspace root."
+    },
+    "/trees/{treeId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/TreeMember" },
+      "description": "Collaborators with read/write access to a family tree."
+    },
+    "/trees/{treeId}/config/{configId}": {
+      "schema": { "$ref": "#/entities/TreeConfig" },
+      "description": "Canvas theme, font, grid, line style, and connection type customization."
+    },
+    "/trees/{treeId}/nodes/{nodeId}": {
+      "schema": { "$ref": "#/entities/PersonNode" },
+      "description": "Person nodes belonging to a family tree."
+    },
+    "/trees/{treeId}/unions/{unionId}": {
+      "schema": { "$ref": "#/entities/UnionNode" },
+      "description": "Couple/marriage union junctions between two person nodes."
+    },
+    "/trees/{treeId}/edges/{edgeId}": {
+      "schema": { "$ref": "#/entities/TreeEdge" },
+      "description": "Connections between people and union junctions."
+    },
+    "/trees/{treeId}/activity/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityEntry" },
+      "description": "Immutable progress log entries for the shared family tree."
+    }
+  }
+}

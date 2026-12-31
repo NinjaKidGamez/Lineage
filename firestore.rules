@@ -1,0 +1,347 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidShareCode(code) {
+      return code is string && code.size() >= 6 && code.size() <= 12 && code.matches('^[A-Z0-9]{6,12}$');
+    }
+
+    function isValidHex(color) {
+      return color is string && color.size() >= 4 && color.size() <= 16 && color.matches('^#[0-9a-fA-F]{3,8}$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isTreeMember(treeId) {
+      return isSignedIn() && exists(/databases/$(database)/documents/trees/$(treeId)/members/$(request.auth.uid));
+    }
+
+    function isTreeOwner(treeId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/trees/$(treeId))
+        && get(/databases/$(database)/documents/trees/$(treeId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'displayName', 'partnerColor', 'activeTreeId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'partnerColor', 'activeTreeId', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == uid && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && isValidHex(data.partnerColor)
+        && data.activeTreeId is string && data.activeTreeId.size() <= 128 && data.activeTreeId.matches('^[a-zA-Z0-9_\\-]*$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShareCodeDoc(data, code) {
+      return data.keys().hasAll(['code', 'treeId', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['code', 'treeId', 'ownerId', 'createdAt'])
+        && isValidShareCode(data.code) && data.code == code
+        && isValidId(data.treeId)
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTree(data) {
+      return data.keys().hasAll(['title', 'subtitle', 'ownerId', 'shareCode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'subtitle', 'ownerId', 'shareCode', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.subtitle is string && data.subtitle.size() <= 240
+        && isValidId(data.ownerId)
+        && isValidShareCode(data.shareCode)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMember(data, memberUid) {
+      return data.keys().hasAll(['uid', 'displayName', 'color', 'role', 'joinedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'color', 'role', 'inviteCode', 'joinedAt'])
+        && isValidId(data.uid) && data.uid == memberUid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && isValidHex(data.color)
+        && (data.role == 'owner' || data.role == 'editor')
+        && (!('inviteCode' in data) || (data.inviteCode is string && data.inviteCode.size() <= 12))
+        && data.joinedAt is timestamp;
+    }
+
+    function isValidConfig(data) {
+      return data.keys().hasAll(['theme', 'fontPairing', 'gridStyle', 'lineStyle', 'lineWidth', 'nodeRadius', 'nodeDensity', 'connectionTypes', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['theme', 'fontPairing', 'gridStyle', 'lineStyle', 'lineWidth', 'nodeRadius', 'nodeDensity', 'connectionTypes', 'cursorColor', 'customTheme', 'updatedBy', 'updatedAt'])
+        && data.theme in ['alabaster', 'moonlit', 'sage', 'rose', 'custom']
+        && data.fontPairing in ['editorial', 'sans', 'classic']
+        && data.gridStyle in ['dots', 'lines', 'plain']
+        && data.lineStyle in ['flowy', 'orthogonal', 'straight']
+        && data.lineWidth is number && data.lineWidth >= 1 && data.lineWidth <= 6
+        && data.nodeRadius is number && data.nodeRadius >= 4 && data.nodeRadius <= 28
+        && data.nodeDensity in ['minimal', 'titled', 'scripture']
+        && data.connectionTypes is list && data.connectionTypes.size() >= 1 && data.connectionTypes.size() <= 20
+        && data.connectionTypes[0] is map
+        && (!('cursorColor' in data) || (data.cursorColor is string && data.cursorColor.size() <= 16))
+        && (!('customTheme' in data) || (
+          data.customTheme is map
+          && data.customTheme.keys().hasAll(['bg', 'surface', 'accent', 'ink'])
+          && data.customTheme.keys().hasOnly(['bg', 'surface', 'accent', 'ink'])
+          && isValidHex(data.customTheme.bg)
+          && isValidHex(data.customTheme.surface)
+          && isValidHex(data.customTheme.accent)
+          && isValidHex(data.customTheme.ink)
+        ))
+        && data.updatedBy is string && data.updatedBy.size() <= 60
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPersonNode(data, nodeId) {
+      return data.keys().hasAll(['id', 'name', 'altName', 'title', 'era', 'testament', 'lifespan', 'scriptureRefs', 'notes', 'accentColor', 'x', 'y', 'verified', 'collapsed', 'createdBy', 'createdByColor', 'updatedBy', 'updatedByColor', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'altName', 'title', 'era', 'testament', 'lifespan', 'scriptureRefs', 'notes', 'accentColor', 'x', 'y', 'verified', 'collapsed', 'createdBy', 'createdByColor', 'updatedBy', 'updatedByColor', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == nodeId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.altName is string && data.altName.size() <= 120
+        && data.title is string && data.title.size() <= 120
+        && data.era is string && data.era.size() <= 60
+        && data.testament in ['old', 'new', 'both']
+        && data.lifespan is string && data.lifespan.size() <= 80
+        && data.scriptureRefs is string && data.scriptureRefs.size() <= 300
+        && data.notes is string && data.notes.size() <= 2000
+        && data.accentColor is string && data.accentColor.size() <= 16
+        && data.x is number && data.x >= -100000 && data.x <= 100000
+        && data.y is number && data.y >= -100000 && data.y <= 100000
+        && data.verified is bool
+        && data.collapsed is bool
+        && data.createdBy is string && data.createdBy.size() <= 60
+        && data.createdByColor is string && data.createdByColor.size() <= 16
+        && data.updatedBy is string && data.updatedBy.size() <= 60
+        && data.updatedByColor is string && data.updatedByColor.size() <= 16
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUnion(data, unionId) {
+      return data.keys().hasAll(['id', 'partnerAId', 'partnerBId', 'connectionTypeId', 'scriptureRef', 'notes', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'partnerAId', 'partnerBId', 'connectionTypeId', 'scriptureRef', 'notes', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == unionId
+        && isValidId(data.partnerAId)
+        && isValidId(data.partnerBId)
+        && data.partnerAId != data.partnerBId
+        && data.connectionTypeId is string && data.connectionTypeId.size() >= 1 && data.connectionTypeId.size() <= 64
+        && data.scriptureRef is string && data.scriptureRef.size() <= 200
+        && data.notes is string && data.notes.size() <= 1000
+        && data.createdBy is string && data.createdBy.size() <= 60
+        && data.updatedBy is string && data.updatedBy.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEdge(data, edgeId) {
+      return data.keys().hasAll(['id', 'sourceId', 'sourceKind', 'sourcePort', 'targetId', 'targetPort', 'connectionTypeId', 'label', 'scriptureRef', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['id', 'sourceId', 'sourceKind', 'sourcePort', 'targetId', 'targetPort', 'connectionTypeId', 'label', 'scriptureRef', 'createdBy', 'createdAt'])
+        && isValidId(data.id) && data.id == edgeId
+        && isValidId(data.sourceId)
+        && data.sourceKind in ['person', 'union', 'god']
+        && data.sourcePort in ['left', 'top', 'right', 'bottom']
+        && isValidId(data.targetId)
+        && data.targetPort in ['left', 'top', 'right', 'bottom']
+        && data.connectionTypeId is string && data.connectionTypeId.size() >= 1 && data.connectionTypeId.size() <= 64
+        && data.label is string && data.label.size() <= 80
+        && data.scriptureRef is string && data.scriptureRef.size() <= 200
+        && data.createdBy is string && data.createdBy.size() <= 60
+        && data.createdAt is timestamp;
+    }
+
+    function isValidActivity(data, activityId) {
+      return data.keys().hasAll(['id', 'actorUid', 'actorName', 'actorColor', 'summary', 'nodeId', 'createdAt'])
+        && data.keys().hasOnly(['id', 'actorUid', 'actorName', 'actorColor', 'summary', 'nodeId', 'createdAt'])
+        && isValidId(data.id) && data.id == activityId
+        && isValidId(data.actorUid) && data.actorUid == request.auth.uid
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 60
+        && data.actorColor is string && data.actorColor.size() <= 16
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 240
+        && data.nodeId is string && data.nodeId.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    // Users collection: owner-only access
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow create: if isVerified() && isValidId(userId) && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'partnerColor', 'activeTreeId', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Share code lookup: get-only by exact code so codes cannot be listed/scraped
+    match /shareCodes/{code} {
+      allow get: if isSignedIn() && isValidShareCode(code);
+      allow create: if isVerified() && isValidShareCode(code)
+        && isValidShareCodeDoc(incoming(), code)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow delete: if isVerified() && isValidShareCode(code) && existing().ownerId == request.auth.uid;
+    }
+
+    // Shared family trees
+    match /trees/{treeId} {
+      allow get: if isSignedIn() && isValidId(treeId) && (isTreeMember(treeId) || existing().ownerId == request.auth.uid);
+      allow create: if isVerified() && isValidId(treeId)
+        && isValidTree(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(treeId)
+        && isValidTree(incoming())
+        && isTreeMember(treeId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().shareCode == existing().shareCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(treeId) && existing().ownerId == request.auth.uid;
+
+      // Members subcollection: owner joins self on creation, partners join using valid shareCode
+      match /members/{memberUid} {
+        allow get: if isSignedIn() && isValidId(treeId) && isValidId(memberUid) && (request.auth.uid == memberUid || isTreeMember(treeId));
+        allow list: if isSignedIn() && isTreeMember(treeId);
+        allow create: if isVerified() && isValidId(treeId) && isValidId(memberUid)
+          && isValidMember(incoming(), memberUid)
+          && memberUid == request.auth.uid
+          && incoming().joinedAt == request.time
+          && (
+            (incoming().role == 'owner' && getAfter(/databases/$(database)/documents/trees/$(treeId)).data.ownerId == request.auth.uid)
+            || (
+              incoming().role == 'editor'
+              && ('inviteCode' in incoming())
+              && isValidShareCode(incoming().inviteCode)
+              && get(/databases/$(database)/documents/shareCodes/$(incoming().inviteCode)).data.treeId == treeId
+            )
+          );
+        allow update: if isVerified() && isValidId(treeId) && isValidId(memberUid)
+          && isValidMember(incoming(), memberUid)
+          && request.auth.uid == memberUid
+          && incoming().uid == existing().uid
+          && incoming().role == existing().role
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'color']);
+        allow delete: if isVerified() && isValidId(treeId) && isValidId(memberUid)
+          && (isTreeOwner(treeId) || (request.auth.uid == memberUid && existing().role != 'owner'));
+      }
+
+      // Tree customization config
+      match /config/{configId} {
+        allow get: if isSignedIn() && isValidId(treeId) && isValidId(configId) && isTreeMember(treeId);
+        allow create: if isVerified() && isValidId(treeId) && isValidId(configId)
+          && isValidConfig(incoming())
+          && incoming().updatedAt == request.time
+          && (isTreeMember(treeId) || getAfter(/databases/$(database)/documents/trees/$(treeId)).data.ownerId == request.auth.uid);
+        allow update: if isVerified() && isValidId(treeId) && isValidId(configId)
+          && isValidConfig(incoming())
+          && isTreeMember(treeId)
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['theme', 'fontPairing', 'gridStyle', 'lineStyle', 'lineWidth', 'nodeRadius', 'nodeDensity', 'connectionTypes', 'cursorColor', 'customTheme', 'updatedBy', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // Person nodes
+      match /nodes/{nodeId} {
+        allow get: if isSignedIn() && isValidId(treeId) && isValidId(nodeId) && isTreeMember(treeId);
+        allow list: if isSignedIn() && isTreeMember(treeId);
+        allow create: if isVerified() && isValidId(treeId) && isValidId(nodeId)
+          && isValidPersonNode(incoming(), nodeId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (isTreeMember(treeId) || getAfter(/databases/$(database)/documents/trees/$(treeId)).data.ownerId == request.auth.uid);
+        allow update: if isVerified() && isValidId(treeId) && isValidId(nodeId)
+          && isValidPersonNode(incoming(), nodeId)
+          && isTreeMember(treeId)
+          && incoming().id == existing().id
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdByColor == existing().createdByColor
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'altName', 'title', 'era', 'testament', 'lifespan',
+            'scriptureRefs', 'notes', 'accentColor', 'x', 'y',
+            'verified', 'collapsed', 'updatedBy', 'updatedByColor', 'updatedAt'
+          ]);
+        allow delete: if isVerified() && isValidId(treeId) && isValidId(nodeId) && isTreeMember(treeId);
+      }
+
+      // Couple union junctions
+      match /unions/{unionId} {
+        allow get: if isSignedIn() && isValidId(treeId) && isValidId(unionId) && isTreeMember(treeId);
+        allow list: if isSignedIn() && isTreeMember(treeId);
+        allow create: if isVerified() && isValidId(treeId) && isValidId(unionId)
+          && isValidUnion(incoming(), unionId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (isTreeMember(treeId) || getAfter(/databases/$(database)/documents/trees/$(treeId)).data.ownerId == request.auth.uid);
+        allow update: if isVerified() && isValidId(treeId) && isValidId(unionId)
+          && isValidUnion(incoming(), unionId)
+          && isTreeMember(treeId)
+          && incoming().id == existing().id
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['partnerAId', 'partnerBId', 'connectionTypeId', 'scriptureRef', 'notes', 'updatedBy', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(treeId) && isValidId(unionId) && isTreeMember(treeId);
+      }
+
+      // Connection edges
+      match /edges/{edgeId} {
+        allow get: if isSignedIn() && isValidId(treeId) && isValidId(edgeId) && isTreeMember(treeId);
+        allow list: if isSignedIn() && isTreeMember(treeId);
+        allow create: if isVerified() && isValidId(treeId) && isValidId(edgeId)
+          && isValidEdge(incoming(), edgeId)
+          && incoming().createdAt == request.time
+          && (isTreeMember(treeId) || getAfter(/databases/$(database)/documents/trees/$(treeId)).data.ownerId == request.auth.uid);
+        allow update: if isVerified() && isValidId(treeId) && isValidId(edgeId)
+          && isValidEdge(incoming(), edgeId)
+          && isTreeMember(treeId)
+          && incoming().id == existing().id
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['sourceId', 'sourceKind', 'sourcePort', 'targetId', 'targetPort', 'connectionTypeId', 'label', 'scriptureRef']);
+        allow delete: if isVerified() && isValidId(treeId) && isValidId(edgeId) && isTreeMember(treeId);
+      }
+
+      // Shared activity log (append-only)
+      match /activity/{activityId} {
+        allow get: if isSignedIn() && isValidId(treeId) && isValidId(activityId) && isTreeMember(treeId);
+        allow list: if isSignedIn() && isTreeMember(treeId);
+        allow create: if isVerified() && isValidId(treeId) && isValidId(activityId)
+          && isValidActivity(incoming(), activityId)
+          && incoming().createdAt == request.time
+          && (isTreeMember(treeId) || getAfter(/databases/$(database)/documents/trees/$(treeId)).data.ownerId == request.auth.uid);
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

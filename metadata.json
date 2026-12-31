@@ -1,0 +1,6 @@
+{
+  "name": "Lineage",
+  "description": "A customizable, cloud-synced interactive family tree canvas for researching and mapping every person in the Bible together across desktop, MacBook, iPad, iPhone, and Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
